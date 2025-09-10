@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>특수분장 마스터클래스 - 완전개선판</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap');
+
+        /* --- 기본 구조 및 스케일링 --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .ppt-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .ppt-container {
+            width: 1280px;
+            height: 720px;
+            position: relative;
+            transform-origin: center;
+            background-color: #fff;
+            overflow: hidden;
+            border-radius: 16px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.05);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* --- 컨트롤 버튼 --- */
+        .control-buttons { position: absolute; top: 20px; right: 20px; z-index: 1001; display: flex; gap: 8px; align-items: center; }
+        .edit-mode .control-buttons { top: 80px; }
+        .control-buttons button { background: rgba(255, 255, 255, 0.95); color: #2d3748; border: none; padding: 12px 24px; border-radius: 12px; font-size: 0.9em; font-weight: 500; cursor: pointer; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 4px 16px rgba(0,0,0,0.1); backdrop-filter: blur(10px); }
+        .control-buttons button:hover { background: #fff; transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+        #saveBtn, #downloadBtn, #prevBtnEdit, #nextBtnEdit, #addSlideBtn { display: none; }
+        #saveBtn { background: #4ade80; color: white; }
+        #downloadBtn { background: #667eea; color: white; }
+        #addSlideBtn { background: #f093fb; color: white; }
+        #prevBtnEdit, #nextBtnEdit { font-size: 1.2em; padding: 5px 15px; }
+        .slideshow-mode .control-buttons { display: none; }
+
+        /* --- 에디트 툴바 --- */
+        .edit-toolbar {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: none;
+            gap: 12px;
+            align-items: center;
+            z-index: 1002;
+            font-size: 0.85em;
+            max-width: 300px;
+        }
+        .edit-mode .edit-toolbar { display: flex; }
+        .toolbar-group {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 0 6px;
+            border-right: 1px solid #ddd;
+        }
+        .toolbar-group:last-child { border-right: none; }
+        .toolbar-btn {
+            padding: 6px 12px;
+            border: none;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            color: #667eea;
+        }
+        .toolbar-btn:hover { background: rgba(102, 126, 234, 0.2); transform: translateY(-1px); }
+        .size-selector {
+            padding: 4px 8px;
+            border: none;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            font-size: 11px;
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            color: #667eea;
+            font-weight: 500;
+        }
+        .color-picker {
+            width: 32px;
+            height: 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        /* --- 시작 화면 --- */
+        .start-screen { 
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 50px; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            text-align: center; 
+            opacity: 1; 
+            transition: opacity 0.5s ease; 
+            position: relative; 
+            z-index: 10; 
+            border-radius: 16px;
+        }
+        .start-screen.hidden { opacity: 0; pointer-events: none; position: absolute; }
+        .start-screen h1 { 
+            font-size: 4.2em; 
+            color: #ffffff; 
+            margin: 0; 
+            font-weight: 800; 
+            letter-spacing: -3px; 
+            text-shadow: 0 8px 32px rgba(0,0,0,0.3); 
+            line-height: 1.1;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradient-shift 3s ease infinite;
+        }
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .start-screen .subtitle { 
+            font-size: 1.6em; 
+            color: rgba(255,255,255,0.95); 
+            margin-bottom: 40px; 
+            font-weight: 400; 
+            line-height: 1.4; 
+            max-width: 800px; 
+        }
+        .start-screen .presenter { 
+            font-size: 1.3em; 
+            color: rgba(255,255,255,0.85); 
+            margin-bottom: 50px; 
+            font-weight: 500; 
+        }
+        .play-slides-button { 
+            background: rgba(255, 255, 255, 0.95); 
+            color: #2d3748; 
+            border: none; 
+            padding: 20px 50px; 
+            border-radius: 16px; 
+            font-size: 1.4em; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25); 
+            backdrop-filter: blur(10px); 
+        }
+        .play-slides-button:hover { 
+            transform: translateY(-4px) scale(1.05); 
+            box-shadow: 0 20px 60px rgba(0,0,0,0.35); 
+            background: #fff; 
+        }
+
+        /* --- 슬라이드 쇼 --- */
+        .slideshow-view { width: 100%; height: 100%; position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; z-index: 1; }
+        .slideshow-view.active { opacity: 1; pointer-events: auto; }
+        .slide { 
+            width: 100%; 
+            height: 100%; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            opacity: 0; 
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); 
+            pointer-events: none; 
+            transform: translateX(50px); 
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); 
+            border-radius: 16px; 
+        }
+        .slide.current { opacity: 1; pointer-events: auto; transform: translateX(0); }
+        .slide-content { 
+            width: 100%; 
+            height: 100%; 
+            padding: 60px 80px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 24px; 
+            box-sizing: border-box; 
+        }
+        .slide-content .header { flex-shrink: 0; width: 100%; text-align: left; margin-bottom: 32px; }
+        .slide-content .body { flex-grow: 1; width: 100%; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .slide-content h1 { 
+            font-size: 3.6em; 
+            font-weight: 800; 
+            margin: 0; 
+            color: #1a202c; 
+            letter-spacing: -2px; 
+            line-height: 1.2; 
+        }
+        .slide-content h2 { 
+            font-size: 2.4em; 
+            font-weight: 700; 
+            margin: 0; 
+            color: #2d3748; 
+            line-height: 1.3; 
+        }
+        .slide-content p { 
+            font-size: 1.3em; 
+            line-height: 1.6; 
+            color: #4a5568; 
+            font-weight: 400; 
+        }
+        .edit-mode [contenteditable="true"]:focus { 
+            outline: 2px solid #667eea; 
+            background-color: rgba(102, 126, 234, 0.05); 
+            border-radius: 6px; 
+            transition: all 0.2s ease; 
+        }
+
+        /* --- 특수분장 전용 컴포넌트 --- */
+        .comparison-box { 
+            display: flex; 
+            gap: 24px; 
+            width: 100%; 
+            max-width: 1100px; 
+            margin: 0 auto; 
+        }
+        .comparison-item { 
+            flex: 1; 
+            background: rgba(255, 255, 255, 0.95); 
+            border-radius: 16px; 
+            padding: 32px; 
+            border: none; 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08); 
+            backdrop-filter: blur(10px); 
+            min-height: 200px; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        .comparison-item h3 { 
+            font-size: 1.4em; 
+            color: #667eea; 
+            margin: 0 0 16px 0; 
+            font-weight: 700; 
+            padding-bottom: 12px; 
+            border-bottom: 3px solid #667eea; 
+        }
+        .comparison-item.before h3 { color: #e53e3e; border-bottom-color: #e53e3e; }
+        .comparison-item p { 
+            font-size: 1.05em; 
+            background: rgba(247, 250, 252, 0.8); 
+            padding: 20px; 
+            border-radius: 12px; 
+            white-space: pre-wrap; 
+            word-break: keep-all; 
+            line-height: 1.6; 
+            margin: 0; 
+            flex-grow: 1; 
+            overflow-wrap: break-word; 
+            hyphens: auto; 
+        }
+
+        .analogy-box { 
+            display: flex; 
+            width: 100%; 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            background: rgba(255, 255, 255, 0.95); 
+            border-radius: 20px; 
+            overflow: hidden; 
+            box-shadow: 0 12px 48px rgba(0,0,0,0.12); 
+            backdrop-filter: blur(10px); 
+        }
+        .analogy-item { 
+            flex: 1; 
+            padding: 48px 40px; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        .analogy-item:first-child { background: rgba(102, 126, 234, 0.05); }
+        .analogy-item h3 { 
+            font-size: 1.5em; 
+            margin: 0 0 16px 0; 
+            color: #1a202c; 
+            font-weight: 700; 
+            line-height: 1.3; 
+        }
+        .analogy-item p { 
+            font-size: 1.1em; 
+            line-height: 1.6; 
+            color: #4a5568; 
+            margin: 0; 
+            overflow-wrap: break-word; 
+            hyphens: auto; 
+            word-break: keep-all; 
+        }
+        .analogy-item .icon { 
+            font-size: 2.8em; 
+            margin-bottom: 12px; 
+            line-height: 1; 
+        }
+
+        .big-icon-slide .body { flex-direction: column; text-align: center; }
+        .big-icon-slide .icon { 
+            font-size: 7em; 
+            line-height: 1; 
+            margin-bottom: 32px; 
+            animation: pop-in 0.6s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        @keyframes pop-in { 
+            from { transform: scale(0.3) rotate(-5deg); opacity: 0; } 
+            to { transform: scale(1) rotate(0deg); opacity: 1; } 
+        }
+        .big-icon-slide h2 { 
+            font-size: 3em; 
+            margin-bottom: 20px; 
+            font-weight: 800; 
+            line-height: 1.2; 
+        }
+        .big-icon-slide p { 
+            max-width: 900px; 
+            font-size: 1.35em; 
+            line-height: 1.5; 
+            word-break: keep-all; 
+            overflow-wrap: break-word; 
+            hyphens: auto; 
+        }
+
+        /* --- 기법 리스트 --- */
+        .technique-box { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+            width: 100%; 
+            max-width: 1050px; 
+            margin: 0 auto; 
+            text-align: left; 
+            flex-grow: 1; 
+            overflow: hidden; 
+        }
+        .technique-item { 
+            background: rgba(255, 255, 255, 0.95); 
+            border-left: 4px solid; 
+            border-radius: 0 12px 12px 0; 
+            padding: 20px 24px; 
+            box-shadow: 0 6px 24px rgba(0,0,0,0.08); 
+            backdrop-filter: blur(10px); 
+            transition: transform 0.2s ease, box-shadow 0.2s ease; 
+            min-height: 0; 
+        }
+        .technique-item:hover { 
+            transform: translateX(3px); 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12); 
+        }
+        .technique-item strong { 
+            display: block; 
+            font-size: 1.15em; 
+            margin-bottom: 8px; 
+            font-weight: 700; 
+            line-height: 1.2; 
+        }
+        .technique-item p { 
+            margin: 0; 
+            font-size: 1em; 
+            line-height: 1.4; 
+            color: #4a5568; 
+            word-break: keep-all; 
+            overflow-wrap: break-word; 
+            hyphens: auto; 
+        }
+        .t-prosthetics { border-color: #ff6b6b; background: rgba(255, 107, 107, 0.03); } 
+        .t-prosthetics strong { color: #ff6b6b; }
+        .t-wounds { border-color: #4ecdc4; background: rgba(78, 205, 196, 0.03); } 
+        .t-wounds strong { color: #4ecdc4; }
+        .t-aging { border-color: #45b7d1; background: rgba(69, 183, 209, 0.03); } 
+        .t-aging strong { color: #45b7d1; }
+        .t-creature { border-color: #96ceb4; background: rgba(150, 206, 180, 0.03); } 
+        .t-creature strong { color: #96ceb4; }
+        .t-digital { border-color: #a78bfa; background: rgba(167, 139, 250, 0.03); } 
+        .t-digital strong { color: #a78bfa; }
+
+        /* --- 특수 슬라이드 스타일 --- */
+        #slide-finale { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+        #slide-finale h1, #slide-finale h2, #slide-finale p { 
+            color: #fff; 
+            text-shadow: 0 2px 8px rgba(0,0,0,0.3); 
+        }
+
+        /* --- 반응형 디자인 --- */
+        @media screen and (max-width: 1400px) {
+            .slide-content h1 { font-size: 3.2em; }
+            .slide-content h2 { font-size: 2.1em; }
+            .slide-content p { font-size: 1.2em; }
+        }
+        
+        @media screen and (max-width: 1200px) {
+            .slide-content { padding: 50px 60px; }
+            .slide-content h1 { font-size: 2.8em; }
+            .slide-content h2 { font-size: 1.9em; }
+            .comparison-box { flex-direction: column; gap: 16px; }
+            .analogy-box { flex-direction: column; }
+        }
+        
+        @media screen and (max-width: 900px) {
+            .slide-content { padding: 40px 50px; }
+            .slide-content h1 { font-size: 2.4em; }
+            .slide-content h2 { font-size: 1.7em; }
+            .slide-content p { font-size: 1.1em; }
+            .big-icon-slide .icon { font-size: 5em; }
+        }
+        
+        /* --- 향상된 스크롤 및 텍스트 선택 --- */
+        * {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        
+        ::selection {
+            background: rgba(102, 126, 234, 0.2);
+            color: inherit;
+        }
+    </style>
+</head>
+<body class="">
+    <div class="ppt-wrapper" id="pptWrapper">
+        <div class="ppt-container" id="pptContainer" style="transform: scale(0.800903);">
+            <div class="control-buttons">
+                <button id="prevBtnEdit" style="display: none;">&lt; 이전</button>
+                <button id="nextBtnEdit" style="display: none;">다음 &gt;</button>
+                <button id="editBtn" style="display: block;">Edit</button>
+                <button id="saveBtn" style="display: none;">Save</button>
+                <button id="downloadBtn" style="display: none;">Download</button>
+            </div>
+            
+            
+            
+            <div id="startScreen" class="start-screen">
+                <h1 contenteditable="false">특수분장 마스터클래스</h1>
+                <p class="subtitle" contenteditable="false">상상을 현실로 만드는 마법의 기술</p>
+                <p class="presenter" contenteditable="false">Special Effects Makeup Artist</p>
+                <button class="play-slides-button" id="playSlidesBtn" style="display: block;">Play Slides</button>
+            </div>
+
+            <div class="slideshow-view" id="slideshowView">
+                <div id="slide-1" class="slide big-icon-slide current">
+                    <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false" style="">🎭</div>
+                            <h2 contenteditable="false" style="text-align: right;"><img src="https://ader.naver.com/v1/vP3JfysniGyfP0yHNMYtGqWDGS6M5iI03CG1Dp7PvErw-bLmwOMYlmldrw4qNSS_wSRWOWqgYW_9LhPP2IzWDws3kXQ8jGJRUwg0S5EefNu1uv-1drdP06_WWb3ScmLce84vH3lJ60DxbN1wTllQPW_CWPJ3gYgLQQRsw-7_7CHBR6a1bVEAEMKE_v2zZrTLqWTlAi7P9Nui9t5IO2Fbj__PjAoHtDmZlPbF_Kv5Xra-lam_JqKTuEj5am5FzoTGjVdSijnqguW3_3p_WuErt_7kcHUcLmobKciJzaJieSHPPUv2oKl-BEk8T8XwVskIV5UjB_erF9tF0S31_Rc3f8w4iCW1v7cZpFyXntnkeN-Q6waOwE1-hvF2AStoWy8nBSFFo1eX7T3uJa03td575n8BWnUs7kbFqt2_hoQo-RtpkO6e42xfzp8tBiJB9SEghu1SIZti2T8AyEaMdoQa9fEzdyQIJ8iGtRqy4xqImmvy8V77LHMpHT4CgRW1CYb1?c=naver.search.pc.tab.image.npla&amp;t=0">특수분장이란?</h2>
+                            <p contenteditable="false" style="text-align: left; font-family: Inter, &quot;Noto Sans KR&quot;, sans-serif;">일반 화장을 넘어서 상처, 괴물, 노화 등<br>극적인 변신을 가능하게 하는 예술입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-2" class="slide">
+                    <div class="slide-content">
+                        <div class="header" style="text-align: center;">
+                            <h1 contenteditable="false">특수분장의 활용 분야</h1>
+                        </div>
+                        <div class="body">
+                           <div class="comparison-box">
+                               <div class="comparison-item">
+                                   <h3 contenteditable="false">🎬 영화 &amp; 드라마</h3>
+                                   <p contenteditable="false">할리우드 블록버스터의 좀비, 외계인
+액션 영화의 상처와 혁흔
+판타지 드라마의 마법적 존재들</p>
+                               </div>
+                               <div class="comparison-item">
+                                   <h3 contenteditable="false" style="">🎪 공연 &amp; 이벤트</h3>
+                                   <p contenteditable="false">뮤지컬과 연극의 캐릭터 변신
+할로윈 파티의 무서운 분장
+코스플레이 대회의 완성도 높은 연출</p>
+                               </div>
+                           </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-3" class="slide big-icon-slide">
+                     <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false">🔬</div>
+                            <h2 contenteditable="false">과학과 예술의 만남</h2>
+                            <p contenteditable="false">특수분장은 단순한 화장이 아닙니다.<br>화학, 물리학, 해부학을 기반으로 한 종합 예술입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-4" class="slide">
+                    <div class="slide-content" style="text-align: center; justify-content:center;">
+                        <div class="header" style="text-align:center;">
+                            <p style="font-size:1.5em; font-weight: 500; color:#555;" contenteditable="false">메인 토픽</p>
+                            <h1 style="font-size:4em;" contenteditable="false">5가지 핵심 기법<br>마스터하기</h1>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-5" class="slide big-icon-slide">
+                    <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false">🧿</div>
+                            <h2 contenteditable="false">1. 프로스테틱 (Prosthetics)</h2>
+                            <p contenteditable="false">실리콘과 라텍스로 만든 보형물로<br>얼굴과 신체의 극적인 변화를 만들어냅니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-6" class="slide">
+                    <div class="slide-content">
+                        <div class="header" style="text-align: center;">
+                            <h1 contenteditable="false">프로스테틱의 활용</h1>
+                        </div>
+                        <div class="body">
+                            <div class="analogy-box">
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">🏭</div>
+                                    <h3 contenteditable="false">제작 과정</h3>
+                                    <p contenteditable="false">얼굴 모형 → 주형 제작 → 실리콘/라텍스 붓기 → 색칠 및 마무리 → 부착</p>
+                                </div>
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">👹</div>
+                                    <h3 contenteditable="false">대표 예시</h3>
+                                    <p contenteditable="false">외계인의 특이한 머리 모양, 돌출된 광대뼈, 괴물의 뿔, 다양한 크기의 코 등</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-7" class="slide big-icon-slide">
+                    <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false">🩸</div>
+                            <h2 contenteditable="false">2. 상처 &amp; 혈액 효과</h2>
+                            <p contenteditable="false">안전하면서도 사실적인 상처를 연출하는<br>가장 인기 있는 특수분장 기법입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-8" class="slide">
+                    <div class="slide-content">
+                        <div class="header" style="text-align: center;">
+                            <h1 contenteditable="false">상처 효과의 핵심 재료</h1>
+                        </div>
+                        <div class="body">
+                            <div class="analogy-box">
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">🧑‍🔬</div>
+                                    <h3 contenteditable="false">기본 재료</h3>
+                                    <p contenteditable="false">페이크 블러드, 스카 왁스, 리퀸드 라텍스, 셋 파우더</p>
+                                </div>
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">🎯</div>
+                                    <h3 contenteditable="false">상처 유형</h3>
+                                    <p contenteditable="false">베인 상처, 총상, 화상, 멍, 찰과상, 오래된 흔터 등</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-9" class="slide big-icon-slide">
+                    <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false">👴</div>
+                            <h2 contenteditable="false">3. 노화 메이크업</h2>
+                            <p contenteditable="false">20대 배우를 80대 할아버지로 변신시키는<br>시간을 조작하는 마법의 기술입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-10" class="slide">
+                    <div class="slide-content">
+                        <div class="header" style="text-align: center;">
+                            <h1 contenteditable="false">노화 메이크업의 단계</h1>
+                        </div>
+                        <div class="body">
+                            <div class="analogy-box">
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">📈</div>
+                                    <h3 contenteditable="false">단계별 노화</h3>
+                                    <p contenteditable="false">30대: 눈가 주름<br>40대: 팔자주름 추가<br>60대: 목 늘어짐<br>80대: 여기저기 반점</p>
+                                </div>
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">🎨</div>
+                                    <h3 contenteditable="false">핵심 기법</h3>
+                                    <p contenteditable="false">하이라이트와 쉐도우로 주름 연출, 헤어 화이트닝, 특수 제품으로 피부 주름 효과</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-11" class="slide big-icon-slide">
+                    <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false">🐉</div>
+                            <h2 contenteditable="false">4. 크리처 메이크업</h2>
+                            <p contenteditable="false">괴물, 외계인, 드래곤 등<br>상상 속에만 존재하는 생명체를 창조합니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-12" class="slide">
+                    <div class="slide-content">
+                        <div class="header" style="text-align: center;">
+                            <h1 contenteditable="false">크리처 디자인의 요소</h1>
+                        </div>
+                        <div class="body">
+                            <div class="analogy-box">
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">📝</div>
+                                    <h3 contenteditable="false">디자인 고려사항</h3>
+                                    <p contenteditable="false">생물학적 합리성, 영화의 세계관, 캐릭터의 성격과 맞는 외형</p>
+                                </div>
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">🎨</div>
+                                    <h3 contenteditable="false">제작 기법</h3>
+                                    <p contenteditable="false">대형 프로스테틱 + 특수 영상 + 애니매트로닉스 기술</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-13" class="slide big-icon-slide">
+                    <div class="slide-content">
+                        <div class="body">
+                            <div class="icon" contenteditable="false">📱</div>
+                            <h2 contenteditable="false">5. 디지털 특수효과 연동</h2>
+                            <p contenteditable="false">CGI와 현실 메이크업의 완벽한 조화로<br>미래의 특수분장 기술입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-14" class="slide">
+                    <div class="slide-content">
+                        <div class="header" style="text-align: center;">
+                            <h1 contenteditable="false">디지털 연동의 핵심</h1>
+                        </div>
+                        <div class="body">
+                            <div class="analogy-box">
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">🔗</div>
+                                    <h3 contenteditable="false">연동 기술</h3>
+                                    <p contenteditable="false">모션 캡처, 그린스크린 촬영, 마커 배치, 실시간 트래킹</p>
+                                </div>
+                                <div class="analogy-item">
+                                    <div class="icon" contenteditable="false">✨</div>
+                                    <h3 contenteditable="false">미래 전망</h3>
+                                    <p contenteditable="false">AI 기반 자동 얼굴 인식, 실시간 디지털 합성, 가상현실 메이크업</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-15" class="slide">
+                    <div class="slide-content" style="display: flex; flex-direction: column; height: 100%;">
+                        <div class="header" style="flex-shrink: 0; text-align: center; margin-bottom: 16px;">
+                            <h1 style="font-size: 2.6em; margin-bottom: 12px; line-height: 1.2;" contenteditable="false">5가지 핵심 기법 요약</h1>
+                            <p class="subtitle" style="font-size: 1.1em; color: #4a5568; max-width: 850px; margin: 0 auto 20px auto; line-height: 1.4; word-break: keep-all; overflow-wrap: break-word;" contenteditable="false">각 기법의 특징과 활용법을 한눈에 살펴보세요</p>
+                        </div>
+                        <div class="body" style="flex-grow: 1; display: flex; align-items: stretch; overflow: hidden;">
+                            <div class="technique-box">
+                                <div class="technique-item t-prosthetics"><strong contenteditable="false">1. 프로스테틱 (Prosthetics)</strong><p contenteditable="false">실리콘/라텍스 보형물로 얼굴과 신체 변형</p></div>
+                                <div class="technique-item t-wounds"><strong contenteditable="false">2. 상처 &amp; 혈액 효과</strong><p contenteditable="false">안전하면서도 사실적인 외상과 출혈 연출</p></div>
+                                <div class="technique-item t-aging"><strong contenteditable="false">3. 노화 메이크업</strong><p contenteditable="false">주름과 색소침착으로 시간의 흐름 표현</p></div>
+                                <div class="technique-item t-creature"><strong contenteditable="false">4. 크리처 메이크업</strong><p contenteditable="false">괴물, 외계인 등 비인간적 존재 창조</p></div>
+                                <div class="technique-item t-digital"><strong contenteditable="false">5. 디지털 효과 연동</strong><p contenteditable="false">CGI와의 완벽한 조화를 위한 미래 기술</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="slide-16" class="slide">
+                    <div class="slide-content" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-radius: 16px;">
+                        <div class="body" style="align-items:center; text-align:center;">
+                            <h1 style="font-size: 4em; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.3);" contenteditable="false">Q &amp; A</h1>
+                            <h2 style="font-weight:400; color: #eee; text-shadow: 0 2px 8px rgba(0,0,0,0.3); margin-top: 40px;" contenteditable="false">질문이 있으시면 언제든지 말씀해 주세요</h2>
+                            <p style="margin-top: 50px; font-size: 1.3em; color: #ddd; text-shadow: 0 2px 8px rgba(0,0,0,0.3);" contenteditable="false">감사합니다</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const pptContainer = document.getElementById('pptContainer');
+            const startScreen = document.getElementById('startScreen');
+            const slideshowView = document.getElementById('slideshowView');
+            const playSlidesBtn = document.getElementById('playSlidesBtn');
+            const editBtn = document.getElementById('editBtn');
+            const saveBtn = document.getElementById('saveBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const prevBtnEdit = document.getElementById('prevBtnEdit');
+            const nextBtnEdit = document.getElementById('nextBtnEdit');
+            let slides = Array.from(document.querySelectorAll('.slide'));
+            let currentSlideIndex = 0;
+            let currentEditElement = null;
+
+            const scalePpt = () => {
+                const viewportWidth = window.innerWidth;
+                const viewportHeight = window.innerHeight;
+                const pptWidth = 1280;
+                const pptHeight = 720;
+                const scale = Math.min(viewportWidth / pptWidth, viewportHeight / pptHeight) * 0.95;
+                pptContainer.style.transform = `scale(${scale})`;
+            };
+
+            const showSlide = (index) => {
+                slides.forEach((slide, i) => slide.classList.toggle('current', i === index));
+            };
+
+            const enterFullscreen = () => {
+                document.body.classList.add('slideshow-mode');
+                const element = document.documentElement;
+                if (element.requestFullscreen) element.requestFullscreen();
+                else if (element.webkitRequestFullscreen) element.webkitRequestFullscreen();
+                else if (element.msRequestFullscreen) element.msRequestFullscreen();
+            };
+            
+            const exitFullscreen = () => {
+                document.body.classList.remove('slideshow-mode');
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                else if (document.msExitFullscreen) document.msExitFullscreen();
+            };
+
+            const startSlideshow = () => {
+                startScreen.classList.add('hidden');
+                slideshowView.classList.add('active');
+                currentSlideIndex = 0;
+                showSlide(currentSlideIndex);
+                enterFullscreen();
+            };
+            
+            const endSlideshow = () => {
+                startScreen.classList.remove('hidden');
+                slideshowView.classList.remove('active');
+                exitFullscreen();
+            };
+
+            const nextSlide = () => {
+                if (currentSlideIndex < slides.length - 1) {
+                    currentSlideIndex++;
+                    showSlide(currentSlideIndex);
+                }
+            };
+
+            const prevSlide = () => {
+                if (currentSlideIndex > 0) {
+                    currentSlideIndex--;
+                    showSlide(currentSlideIndex);
+                }
+            };
+            
+            const setEditable = (isEditable) => {
+                 const elements = pptContainer.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide span, .slide strong, .slide b, .slide i, .slide .icon, .start-screen h1, .start-screen p');
+                 elements.forEach(el => {
+                     if (!el.closest('.edit-toolbar') && !el.closest('.control-buttons')) {
+                         el.setAttribute('contenteditable', isEditable);
+                         if (isEditable) {
+                             el.addEventListener('click', selectEditElement);
+                             el.addEventListener('focus', selectEditElement);
+                         } else {
+                             el.removeEventListener('click', selectEditElement);
+                             el.removeEventListener('focus', selectEditElement);
+                         }
+                     }
+                 });
+            };
+            
+            
+            const selectEditElement = (e) => {
+                if (e.target.closest('.edit-toolbar') || e.target.closest('.control-buttons')) return;
+                currentEditElement = e.target;
+                const styles = window.getComputedStyle(currentEditElement);
+                document.getElementById('colorPicker').value = rgbToHex(styles.color);
+            };
+            
+            const rgbToHex = (rgb) => {
+                const result = rgb.match(/\d+/g);
+                if (result) {
+                    const r = parseInt(result[0]);
+                    const g = parseInt(result[1]);
+                    const b = parseInt(result[2]);
+                    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+                }
+                return "#000000";
+            };
+            
+            if (playSlidesBtn) {
+                playSlidesBtn.addEventListener('click', startSlideshow);
+            } else {
+                console.error('Play slides button not found!');
+            }
+
+            document.addEventListener('keydown', (e) => {
+                if (pptContainer.classList.contains('edit-mode')) {
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        saveBtn.click();
+                    }
+                    return;
+                }
+                if (document.body.classList.contains('slideshow-mode')) {
+                     if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
+                     else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+                     else if (e.key === 'Escape') { e.preventDefault(); endSlideshow(); }
+                }
+            });
+            
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && document.body.classList.contains('slideshow-mode')) {
+                    endSlideshow();
+                }
+            });
+            
+            // 편집 도구 버튼들에 안전장치 추가
+            const boldBtn = document.getElementById('boldBtn');
+            const italicBtn = document.getElementById('italicBtn');
+            const sizeSelector = document.getElementById('sizeSelector');
+            
+            if (boldBtn) {
+                boldBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.focus(); document.execCommand('bold', false, null);
+                    }
+                });
+            }
+            
+            if (italicBtn) {
+                italicBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.focus(); document.execCommand('italic', false, null);
+                    }
+                });
+            }
+            
+            if (sizeSelector) {
+                sizeSelector.addEventListener('change', (e) => {
+                    if (currentEditElement && e.target.value && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.fontSize = e.target.value;
+                    }
+                });
+            }
+            
+            // 강화된 편집 기능들 - 안전장치 포함
+            const underlineBtn = document.getElementById('underlineBtn');
+            const fontSelector = document.getElementById('fontSelector');
+            const colorPicker = document.getElementById('colorPicker');
+            const bgColorPicker = document.getElementById('bgColorPicker');
+            const alignLeftBtn = document.getElementById('alignLeftBtn');
+            const alignCenterBtn = document.getElementById('alignCenterBtn');
+            const alignRightBtn = document.getElementById('alignRightBtn');
+            const insertLinkBtn = document.getElementById('insertLinkBtn');
+            const insertImageBtn = document.getElementById('insertImageBtn');
+            const clearFormatBtn = document.getElementById('clearFormatBtn');
+            
+            if (underlineBtn) {
+                underlineBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.focus(); document.execCommand('underline', false, null);
+                    }
+                });
+            }
+            
+            if (fontSelector) {
+                fontSelector.addEventListener('change', (e) => {
+                    if (currentEditElement && e.target.value && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.fontFamily = e.target.value;
+                    }
+                });
+            }
+            
+            if (colorPicker) {
+                colorPicker.addEventListener('change', (e) => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.color = e.target.value;
+                    }
+                });
+            }
+            
+            if (bgColorPicker) {
+                bgColorPicker.addEventListener('change', (e) => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.backgroundColor = e.target.value;
+                    }
+                });
+            }
+            
+            if (alignLeftBtn) {
+                alignLeftBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.textAlign = 'left';
+                    }
+                });
+            }
+            
+            if (alignCenterBtn) {
+                alignCenterBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.textAlign = 'center';
+                    }
+                });
+            }
+            
+            if (alignRightBtn) {
+                alignRightBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.style.textAlign = 'right';
+                    }
+                });
+            }
+            
+            if (insertLinkBtn) {
+                insertLinkBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        const url = prompt('링크 URL을 입력하세요:');
+                        if (url) {
+                            currentEditElement.focus();
+                            document.execCommand('createLink', false, url);
+                        }
+                    }
+                });
+            }
+            
+            if (insertImageBtn) {
+                insertImageBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        const url = prompt('이미지 URL을 입력하세요:');
+                        if (url) {
+                            currentEditElement.focus();
+                            document.execCommand('insertImage', false, url);
+                        }
+                    }
+                });
+            }
+            
+            if (clearFormatBtn) {
+                clearFormatBtn.addEventListener('click', () => {
+                    if (currentEditElement && !currentEditElement.closest('.edit-toolbar')) {
+                        currentEditElement.focus();
+                        document.execCommand('removeFormat', false, null);
+                        currentEditElement.style.cssText = '';
+                    }
+                });
+            }
+
+            if (editBtn) {
+                editBtn.addEventListener('click', () => {
+                    console.log('Edit button clicked!');
+                    pptContainer.classList.add('edit-mode');
+                    slideshowView.classList.add('active'); 
+                    startScreen.classList.add('hidden'); 
+                    setEditable(true);
+                    editBtn.style.display = 'none';
+                    playSlidesBtn.style.display = 'none';
+                    saveBtn.style.display = 'block';
+                    downloadBtn.style.display = 'block';
+                    prevBtnEdit.style.display = 'block';
+                    nextBtnEdit.style.display = 'block';
+                });
+            } else {
+                console.error('Edit button not found!');
+            }
+
+            if (saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                    console.log('Save button clicked!');
+                    pptContainer.classList.remove('edit-mode');
+                    setEditable(false);
+                    editBtn.style.display = 'block';
+                    playSlidesBtn.style.display = 'block';
+                    saveBtn.style.display = 'none';
+                    downloadBtn.style.display = 'none';
+                    prevBtnEdit.style.display = 'none';
+                    nextBtnEdit.style.display = 'none';
+                    slideshowView.classList.remove('active');
+                    startScreen.classList.remove('hidden');
+                });
+            }
+
+            if (prevBtnEdit) prevBtnEdit.addEventListener('click', prevSlide);
+            if (nextBtnEdit) nextBtnEdit.addEventListener('click', nextSlide);
+
+            downloadBtn.addEventListener('click', () => {
+                const clonedDoc = document.documentElement.cloneNode(true);
+                const clonedContainer = clonedDoc.querySelector('#pptContainer');
+                clonedContainer.classList.remove('edit-mode');
+                clonedContainer.querySelectorAll('[contenteditable="true"]').forEach(el => el.setAttribute('contenteditable', 'false'));
+                clonedDoc.querySelector('#startScreen').classList.remove('hidden');
+                clonedDoc.querySelector('.slideshow-view').classList.remove('active');
+                clonedDoc.querySelectorAll('.slide').forEach((s, i) => s.classList.toggle('current', i === 0));
+                ['#saveBtn', '#downloadBtn', '#prevBtnEdit', '#nextBtnEdit'].forEach(s => {
+                    const btn = clonedContainer.querySelector(s);
+                    if(btn) btn.style.display = 'none';
+                });
+                ['#editBtn', '.play-slides-button'].forEach(s => { 
+                    const btn = clonedContainer.querySelector(s); 
+                    if(btn) btn.style.display = 'block'; 
+                });
+                const toolbar = clonedDoc.querySelector('.edit-toolbar');
+                if (toolbar) toolbar.remove();
+                
+                const finalHtml = `<!DOCTYPE html>\n` + clonedDoc.outerHTML;
+                const blob = new Blob([finalHtml], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '특수분장_최종개선본.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+            
+            window.addEventListener('resize', scalePpt);
+            scalePpt();
+        });
+    </script>
+
+</body></html>
